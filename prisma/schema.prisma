@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Product {
+  id             Int      @id @default(autoincrement())
+  name           String
+  description    String
+  specifications String   @default("")
+  price          Int
+  inStock        Boolean  @default(true)
+  imageUrl       String   @default("")
+  categoryId     Int
+  brandId        Int
+  category       Category @relation(fields: [categoryId], references: [id])
+  brand          Brand    @relation(fields: [brandId], references: [id])
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String
+  products    Product[]
+}
+
+model Brand {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String
+  products    Product[]
+}

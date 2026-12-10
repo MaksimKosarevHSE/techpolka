@@ -1,0 +1,20 @@
+name: techpolka
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: techpolka
+      POSTGRES_USER: techpolka
+      POSTGRES_PASSWORD: techpolka
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U techpolka -d techpolka']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres_data:
