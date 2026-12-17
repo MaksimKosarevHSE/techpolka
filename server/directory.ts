@@ -1,8 +1,18 @@
 import { Router } from 'express';
+import type { Category } from '@prisma/client';
 import { directoryData, idParam } from './validation.js';
 
 // У брендов и категорий одинаковые поля и операции.
-export function directoryRouter(model) {
+type DirectoryFields = Pick<Category, 'name' | 'description'>;
+
+interface DirectoryModel {
+  findMany(args: { orderBy: { name: 'asc' } }): Promise<Category[]>;
+  findUnique(args: { where: { id: number } }): Promise<Category | null>;
+  create(args: { data: DirectoryFields }): Promise<Category>;
+  update(args: { where: { id: number }; data: DirectoryFields }): Promise<Category>;
+}
+
+export function directoryRouter(model: DirectoryModel) {
   const router = Router();
 
   router.get('/', async (req, res) => {

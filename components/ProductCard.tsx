@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { ArrowUpRight, ImageOff } from 'lucide-react';
-import { formatPrice } from '../shared/format.js';
-import { StockStatus } from '../shared/StockStatus.jsx';
+import { formatPrice } from '../shared/format';
+import { StockStatus } from '../shared/StockStatus';
+import type { Product } from '../shared/catalog';
 
-export function ProductPhoto({ product, large = false }) {
+export function ProductPhoto({ product, large = false }: { product: Product; large?: boolean }) {
   return (
     <div className={`product-photo${large ? ' product-photo-large' : ''}`}>
       {product.imageUrl
@@ -13,7 +14,7 @@ export function ProductPhoto({ product, large = false }) {
   );
 }
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product }: { product: Product }) {
   return (
     <article className="product-card">
       <Link href={`/products/${product.id}`} prefetch={false} aria-label={`Подробнее о ${product.name}`}>

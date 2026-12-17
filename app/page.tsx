@@ -1,31 +1,37 @@
 import Link from 'next/link';
 import { ArrowDown, SlidersHorizontal, X } from 'lucide-react';
-import ProductCard from '../components/ProductCard.jsx';
-import { EmptyState, LoadError } from '../shared/States.jsx';
-import { api } from '../lib/api.js';
+import ProductCard from '../components/ProductCard';
+import { EmptyState, LoadError } from '../shared/States';
+import { api } from '../lib/api';
+import type { DirectoryRecord, Product } from '../shared/catalog';
 
 export const dynamic = 'force-dynamic';
 
-function catalogLink(category, brand) {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function catalogLink(category?: number | null, brand?: number | null) {
   const query = new URLSearchParams();
-  if (category) query.set('category', category);
-  if (brand) query.set('brand', brand);
+  if (category) query.set('category', String(category));
+  if (brand) query.set('brand', String(brand));
   const search = query.toString();
   return `/${search ? `?${search}` : ''}#catalog`;
 }
 
-async function getCatalog(searchParams) {
-  const [categories, brands] = await Promise.all([api('/categories'), api('/brands')]);
+async function getCatalog(searchParams: SearchParams) {
+  const [categories, brands] = await Promise.all([
+    api<DirectoryRecord[]>('/categories'),
+    api<DirectoryRecord[]>('/brands'),
+  ]);
   const category = categories.find((item) => String(item.id) === searchParams.category);
   const brand = brands.find((item) => String(item.id) === searchParams.brand);
   const filters = new URLSearchParams();
-  if (category) filters.set('categoryId', category.id);
-  if (brand) filters.set('brandId', brand.id);
-  const products = await api(`/products?${filters}`);
+  if (category) filters.set('categoryId', String(category.id));
+  if (brand) filters.set('brandId', String(brand.id));
+  const products = await api<Product[]>(`/products?${filters}`);
   return { categories, products, category, brand };
 }
 
-function Catalog({ catalog }) {
+function Catalog({ catalog }: { catalog: Awaited<ReturnType<typeof getCatalog>> }) {
   const { categories, products, category, brand } = catalog;
   return (
     <>
@@ -66,7 +72,7 @@ function Catalog({ catalog }) {
   );
 }
 
-export default async function CatalogPage({ searchParams }) {
+export default async function CatalogPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const catalog = await getCatalog(await searchParams).catch(() => null);
   return (
     <>

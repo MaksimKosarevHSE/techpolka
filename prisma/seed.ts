@@ -53,8 +53,8 @@ async function seed() {
       return;
     }
 
-    const categoryIds = new Map();
-    const brandIds = new Map();
+    const categoryIds = new Map<string, number>();
+    const brandIds = new Map<string, number>();
     for (const data of categories) {
       const record = await db.category.upsert({ where: { name: data.name }, create: data, update: {} });
       categoryIds.set(record.name, record.id);
@@ -64,12 +64,14 @@ async function seed() {
       brandIds.set(record.name, record.id);
     }
     await db.product.createMany({
-      data: products.map(({ category, brand, image, ...product }) => ({
-        ...product,
-        categoryId: categoryIds.get(category),
-        brandId: brandIds.get(brand),
-        imageUrl: `/products/${image}.webp`,
-      })),
+      data: products.map(({ category, brand, image, ...product }) => {
+        const categoryId = categoryIds.get(category);
+        const brandId = brandIds.get(brand);
+        if (categoryId === undefined || brandId === undefined) {
+          throw new Error('В демоданных не найдена категория или бренд.');
+        }
+        return { ...product, categoryId, brandId, imageUrl: `/products/${image}.webp` };
+      }),
     });
     console.log('Демоданные добавлены.');
   });

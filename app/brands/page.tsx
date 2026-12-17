@@ -1,4 +1,4 @@
-import DirectoryPage from '../../components/DirectoryPage.jsx';
+import DirectoryPage from '../../components/DirectoryPage';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Бренды' };

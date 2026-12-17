@@ -1,14 +1,16 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Cpu, LayoutDashboard } from 'lucide-react';
+import type { ReactNode } from 'react';
 import '../shared/base.css';
 import './globals.css';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: { default: 'Техполка — каталог компьютерной техники', template: '%s | Техполка' },
   description: 'Каталог ноутбуков, мониторов и периферии.',
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
       <body>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Layers3, Package, Pencil, Plus, Tag } from 'lucide-react';
-import { formatPrice } from '../../shared/format.js';
-import { StockStatus } from '../../shared/StockStatus.jsx';
-import { EmptyState, LoadError } from '../../shared/States.jsx';
-import { api } from './api.js';
-import RecordForm from './RecordForm.jsx';
+import { formatPrice } from '../../shared/format';
+import { StockStatus } from '../../shared/StockStatus';
+import { EmptyState, LoadError } from '../../shared/States';
+import type { CatalogRecord, DirectoryRecord } from '../../shared/catalog';
+import { api } from './api';
+import RecordForm from './RecordForm';
 
 const sections = {
   products: { title: 'Товары', add: 'Добавить товар', Icon: Package },
@@ -12,7 +13,22 @@ const sections = {
   brands: { title: 'Бренды', add: 'Добавить бренд', Icon: Tag },
 };
 
-function RecordList({ records, isProduct, onEdit }) {
+type Section = keyof typeof sections;
+const sectionNames = Object.keys(sections) as Section[];
+
+interface AdminData {
+  records: CatalogRecord[];
+  categories: DirectoryRecord[];
+  brands: DirectoryRecord[];
+}
+
+interface RecordListProps {
+  records: CatalogRecord[];
+  isProduct: boolean;
+  onEdit: (record: CatalogRecord) => void;
+}
+
+function RecordList({ records, isProduct, onEdit }: RecordListProps) {
   if (!records.length) return <EmptyState title="Записей пока нет" />;
 
   return (
@@ -27,43 +43,47 @@ function RecordList({ records, isProduct, onEdit }) {
           </tr>
         </thead>
         <tbody>
-          {records.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <strong>{item.name}</strong>
-                {isProduct && <small>{item.category.name} · {item.brand.name}</small>}
-              </td>
-              {isProduct && <td className="table-price">{formatPrice(item.price)}</td>}
-              {isProduct && <td><StockStatus inStock={item.inStock} /></td>}
-              <td className="table-action">
-                <button className="button button-secondary" onClick={() => onEdit(item)}
-                  aria-label={`Редактировать ${item.name}`}>
-                  <Pencil size={15} aria-hidden="true" /> <span>Изменить</span>
-                </button>
-              </td>
-            </tr>
-          ))}
+          {records.map((item) => {
+            const product = 'category' in item ? item : undefined;
+            return (
+              <tr key={item.id}>
+                <td>
+                  <strong>{item.name}</strong>
+                  {product && <small>{product.category.name} · {product.brand.name}</small>}
+                </td>
+                {product && <td className="table-price">{formatPrice(product.price)}</td>}
+                {product && <td><StockStatus inStock={product.inStock} /></td>}
+                <td className="table-action">
+                  <button className="button button-secondary" onClick={() => onEdit(item)}
+                    aria-label={`Редактировать ${item.name}`}>
+                    <Pencil size={15} aria-hidden="true" /> <span>Изменить</span>
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
 }
 
-function AdminSection({ type }) {
-  const [data, setData] = useState(null);
+function AdminSection({ type }: { type: Section }) {
+  const [data, setData] = useState<AdminData | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [editor, setEditor] = useState(null);
+  const [editor, setEditor] = useState<{ record: CatalogRecord | null } | null>(null);
   const [notice, setNotice] = useState('');
   const isProduct = type === 'products';
 
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    const requests = [api(`/${type}`, options)];
-    if (isProduct) requests.push(api('/categories', options), api('/brands', options));
-
-    Promise.all(requests).then(([records, categories = [], brands = []]) => {
+    Promise.all([
+      api<CatalogRecord[]>(`/${type}`, options),
+      isProduct ? api<DirectoryRecord[]>('/categories', options) : [],
+      isProduct ? api<DirectoryRecord[]>('/brands', options) : [],
+    ]).then(([records, categories, brands]) => {
       setData({ records, categories, brands });
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true);
@@ -72,15 +92,15 @@ function AdminSection({ type }) {
     return () => controller.abort();
   }, [type, isProduct, attempt]);
 
-  function openForm(record) {
+  function openForm(record: CatalogRecord | null) {
     setNotice('');
     setEditor({ record });
   }
 
-  function saved(record) {
-    setData((current) => ({
+  function saved(record: CatalogRecord) {
+    setData((current) => current && ({
       ...current,
-      records: editor.record
+      records: editor?.record
         ? current.records.map((item) => item.id === record.id ? record : item)
         : [...current.records, record],
     }));
@@ -104,7 +124,7 @@ function AdminSection({ type }) {
       {notice && <p className="form-success" role="status">{notice}</p>}
       {failed && <LoadError onRetry={retry} />}
       {!data && !failed && <p role="status" className="muted">Загрузка…</p>}
-      {editor ? (
+      {editor && data ? (
         <RecordForm key={editor.record?.id ?? 'new'} type={type} record={editor.record}
           categories={data.categories} brands={data.brands} onSaved={saved} onCancel={() => setEditor(null)} />
       ) : data && <RecordList records={data.records} isProduct={isProduct} onEdit={openForm} />}
@@ -113,18 +133,21 @@ function AdminSection({ type }) {
 }
 
 export default function AdminPanel() {
-  const [type, setType] = useState('products');
+  const [type, setType] = useState<Section>('products');
 
   return (
     <div className="page">
       <header className="page-heading"><h1>Админка</h1></header>
       <nav className="admin-nav" aria-label="Разделы админки">
-        {Object.entries(sections).map(([key, { title, Icon }]) => (
-          <button key={key} className={`chip${key === type ? ' chip-active' : ''}`}
-            onClick={() => setType(key)} aria-pressed={key === type}>
-            <Icon size={17} aria-hidden="true" /> {title}
-          </button>
-        ))}
+        {sectionNames.map((key) => {
+          const { title, Icon } = sections[key];
+          return (
+            <button key={key} className={`chip${key === type ? ' chip-active' : ''}`}
+              onClick={() => setType(key)} aria-pressed={key === type}>
+              <Icon size={17} aria-hidden="true" /> {title}
+            </button>
+          );
+        })}
       </nav>
       <AdminSection key={type} type={type} />
     </div>

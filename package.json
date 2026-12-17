@@ -3,22 +3,28 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "workspaces": ["admin"],
+  "workspaces": [
+    "admin"
+  ],
   "scripts": {
     "dev": "concurrently --kill-others --names api,web,admin \"npm:dev:api\" \"npm:dev:web\" \"npm:dev:admin\"",
-    "dev:api": "node --env-file=.env --watch server/index.js",
+    "dev:api": "tsx watch --env-file=.env server/index.ts",
     "dev:web": "next dev --hostname 127.0.0.1",
     "dev:admin": "npm run dev -w admin",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "node --env-file=.env prisma/seed.js",
+    "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "postinstall": "prisma generate",
-    "build": "next build && npm run build -w admin",
+    "build": "npm run build:api && next build && npm run build -w admin",
+    "build:api": "tsc -p tsconfig.server.json",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p admin/tsconfig.json && tsc --noEmit -p tsconfig.server.json",
     "start": "concurrently --kill-others --names api,web,admin \"npm:start:api\" \"npm:start:web\" \"npm:start:admin\"",
-    "start:api": "node --env-file=.env server/index.js",
+    "start:api": "node --env-file=.env dist/server/index.js",
     "start:web": "next start --hostname 127.0.0.1",
     "start:admin": "npm start -w admin"
   },
-  "engines": { "node": "^22.12 || >=24" },
+  "engines": {
+    "node": "^22.12 || >=24"
+  },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -32,9 +38,17 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "prisma": "7.10.1"
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "prisma": "7.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3"
   },
   "overrides": {
-    "@prisma/config": { "effect": "3.22.6" }
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }

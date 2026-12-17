@@ -1,6 +1,7 @@
 import { CircleAlert, PackageOpen } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-export function EmptyState({ title, children }) {
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="state">
       <PackageOpen size={29} aria-hidden="true" />
@@ -10,7 +11,7 @@ export function EmptyState({ title, children }) {
   );
 }
 
-export function LoadError({ onRetry }) {
+export function LoadError({ onRetry }: { onRetry?: () => void }) {
   return (
     <div className="state" role="alert">
       <CircleAlert size={27} aria-hidden="true" />

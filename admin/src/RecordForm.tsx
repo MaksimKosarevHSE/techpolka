@@ -1,36 +1,48 @@
 import { useState } from 'react';
-import { api } from './api.js';
+import type { SubmitEvent } from 'react';
+import type { CatalogRecord, DirectoryRecord, DirectoryType } from '../../shared/catalog';
+import { api } from './api';
 
-export default function RecordForm({ type, record, categories, brands, onSaved, onCancel }) {
+interface RecordFormProps {
+  type: DirectoryType | 'products';
+  record: CatalogRecord | null;
+  categories: DirectoryRecord[];
+  brands: DirectoryRecord[];
+  onSaved: (record: CatalogRecord) => void;
+  onCancel: () => void;
+}
+
+export default function RecordForm({ type, record, categories, brands, onSaved, onCancel }: RecordFormProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const isProduct = type === 'products';
+  const product = record && 'price' in record ? record : null;
   const missingDirectories = isProduct && (!categories.length || !brands.length);
 
-  async function save(event) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    const data = { name: fields.get('name'), description: fields.get('description') };
-
-    if (isProduct) {
-      data.price = Number(fields.get('price'));
-      data.categoryId = Number(fields.get('categoryId'));
-      data.brandId = Number(fields.get('brandId'));
-      data.specifications = fields.get('specifications');
-      data.imageUrl = fields.get('imageUrl');
-      data.inStock = fields.has('inStock');
-    }
+    const commonFields = { name: fields.get('name'), description: fields.get('description') };
+    const data = isProduct ? {
+      ...commonFields,
+      price: Number(fields.get('price')),
+      categoryId: Number(fields.get('categoryId')),
+      brandId: Number(fields.get('brandId')),
+      specifications: fields.get('specifications'),
+      imageUrl: fields.get('imageUrl'),
+      inStock: fields.has('inStock'),
+    } : commonFields;
 
     setSaving(true);
     setError('');
     try {
-      const saved = await api(record ? `/${type}/${record.id}` : `/${type}`, {
+      const saved = await api<CatalogRecord>(record ? `/${type}/${record.id}` : `/${type}`, {
         method: record ? 'PUT' : 'POST',
         body: JSON.stringify(data),
       });
       onSaved(saved);
     } catch (requestError) {
-      setError(requestError.message);
+      setError(requestError instanceof Error ? requestError.message : 'Не удалось сохранить запись.');
     } finally {
       setSaving(false);
     }
@@ -55,14 +67,14 @@ export default function RecordForm({ type, record, categories, brands, onSaved, 
               <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="category-id">Категория</label>
-                  <select id="category-id" name="categoryId" defaultValue={record?.categoryId ?? ''} required>
+                  <select id="category-id" name="categoryId" defaultValue={product?.categoryId ?? ''} required>
                     <option value="" disabled>Выберите категорию</option>
                     {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </div>
                 <div className="form-field">
                   <label htmlFor="brand-id">Бренд</label>
-                  <select id="brand-id" name="brandId" defaultValue={record?.brandId ?? ''} required>
+                  <select id="brand-id" name="brandId" defaultValue={product?.brandId ?? ''} required>
                     <option value="" disabled>Выберите бренд</option>
                     {brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
@@ -70,19 +82,19 @@ export default function RecordForm({ type, record, categories, brands, onSaved, 
               </div>
               <label>
                 Цена в рублях
-                <input name="price" type="number" min="1" max="10000000" step="1" defaultValue={record?.price} required />
+                <input name="price" type="number" min="1" max="10000000" step="1" defaultValue={product?.price} required />
               </label>
               <label>
                 Характеристики
-                <textarea name="specifications" defaultValue={record?.specifications} maxLength={2000} rows={3}
+                <textarea name="specifications" defaultValue={product?.specifications} maxLength={2000} rows={3}
                   placeholder="Каждая характеристика с новой строки" />
               </label>
               <label>
                 Фото (необязательно)
-                <input name="imageUrl" inputMode="url" defaultValue={record?.imageUrl} maxLength={500} placeholder="https://…" />
+                <input name="imageUrl" inputMode="url" defaultValue={product?.imageUrl} maxLength={500} placeholder="https://…" />
               </label>
               <label className="checkbox-label">
-                <input name="inStock" type="checkbox" defaultChecked={record?.inStock ?? true} /> Товар в наличии
+                <input name="inStock" type="checkbox" defaultChecked={product?.inStock ?? true} /> Товар в наличии
               </label>
             </>
           )}

@@ -1,24 +1,26 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { ProductPhoto } from '../../../components/ProductCard.jsx';
-import { LoadError } from '../../../shared/States.jsx';
-import { StockStatus } from '../../../shared/StockStatus.jsx';
-import { api } from '../../../lib/api.js';
-import { formatPrice } from '../../../shared/format.js';
+import { ProductPhoto } from '../../../components/ProductCard';
+import { LoadError } from '../../../shared/States';
+import { StockStatus } from '../../../shared/StockStatus';
+import { api } from '../../../lib/api';
+import { formatPrice } from '../../../shared/format';
+import { ApiError } from '../../../shared/request';
+import type { Product } from '../../../shared/catalog';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Товар' };
 
-export default async function ProductPage({ params }) {
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) notFound();
 
-  let product;
+  let product: Product | undefined;
   try {
-    product = await api(`/products/${id}`);
+    product = await api<Product>(`/products/${id}`);
   } catch (error) {
-    if (error.status === 404) notFound();
+    if (error instanceof ApiError && error.status === 404) notFound();
   }
 
   return (
